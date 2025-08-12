@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Q-LAP - Visualizations</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #3b82f6 0%, #10b981 100%);
+        }
+        .header-gradient {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        .content-bg {
+            background: linear-gradient(135deg, #3b82f6 0%, #10b981 100%);
+        }
+        .viz-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+        .viz-card:hover {
+            background: rgba(255, 255, 255, 1);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+        .graph-placeholder {
+            background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+            border: 2px dashed #d1d5db;
+            min-height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+        .graph-placeholder:hover {
+            border-color: #3b82f6;
+            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+        }
+        .graph-container {
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        .input-focus:focus {
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+            border-color: #3b82f6;
+        }
+        .generate-button {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+        }
+        .generate-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.6);
+        }
+        .generate-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.2);
+        }
+        
+        /* Mobile Menu Styles */
+        .mobile-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: white;
+            z-index: 9999;
+            transform: translateX(-100%);
+            transition: transform 0.3s ease-in-out;
+            overflow-y: auto;
+        }
+        
+        .mobile-menu.active {
+            transform: translateX(0);
+        }
+        
+        .navbar-toggler {
+            padding: 0.25rem 0.5rem;
+            font-size: 1.25rem;
+            line-height: 1;
+            background-color: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 0.375rem;
+            transition: box-shadow 0.15s ease-in-out;
+        }
+        
+        .navbar-toggler:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        .navbar-toggler:focus {
+            text-decoration: none;
+            outline: 0;
+            box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.25);
+        }
+        
+        .navbar-toggler-icon {
+            display: inline-block;
+            width: 1.5em;
+            height: 1.5em;
+            vertical-align: middle;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255, 255, 255, 0.75%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: 100%;
+        }
+        
+        .user-dropdown {
+            position: absolute;
+            right: 0;
+            top: 100%;
+            margin-top: 0.5rem;
+            width: 12rem;
+            background: white;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            padding: 0.5rem 0;
+            z-index: 50;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: all 0.2s ease;
+        }
+        
+        .user-dropdown.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+        
+        .stats-card {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gray-100">
+    <div id="app">
+        <!-- Mobile Menu -->
+        <div class="mobile-menu lg:hidden" :class="{'active': mobileMenuOpen}">
+            <div class="header-gradient p-4 flex justify-between items-center">
+                <h2 class="text-white text-xl font-bold">Q-LAP Menu</h2>
+                <button 
+                    @click="closeMobileMenu"
+                    class="text-white text-2xl p-2 hover:bg-white hover:bg-opacity-20 rounded-full"
+                >
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <nav class="p-6">
+                <ul class="space-y-4">
+                    <li>
+                        <a href="#" @click="closeMobileMenu" 
+                           class="flex items-center text-gray-700 hover:text-blue-600 hover:bg-gray-50 py-3 px-4 rounded-lg transition duration-200">
+                            <i class="fas fa-home mr-4 text-lg"></i>
+                            <span class="text-lg">Dashboard</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" @click="closeMobileMenu" 
+                           class="flex items-center text-blue-600 bg-blue-50 py-3 px-4 rounded-lg transition duration-200">
+                            <i class="fas fa-chart-line mr-4 text-lg"></i>
+                            <span class="text-lg">Visualizations</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" @click="closeMobileMenu" 
+                           class="flex items-center text-gray-700 hover:text-blue-600 hover:bg-gray-50 py-3 px-4 rounded-lg transition duration-200">
+                            <i class="fas fa-flask mr-4 text-lg"></i>
+                            <span class="text-lg">Tests</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" @click="closeMobileMenu" 
+                           class="flex items-center text-gray-700 hover:text-blue-600 hover:bg-gray-50 py-3 px-4 rounded-lg transition duration-200">
+                            <i class="fas fa-users mr-4 text-lg"></i>
+                            <span class="text-lg">Athletes</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" @click="closeMobileMenu" 
+                           class="flex items-center text-gray-700 hover:text-blue-600 hover:bg-gray-50 py-3 px-4 rounded-lg transition duration-200">
+                            <i class="fas fa-calendar-alt mr-4 text-lg"></i>
+                            <span class="text-lg">Periodizations</span>
+                        </a>
+                    </li>
+                </ul>
+                
+                <div class="mt-8 pt-6 border-t border-gray-200">
+                    <ul class="space-y-4">
+                        <li>
+                            <a href="#" @click="closeMobileMenu" 
+                               class="flex items-center text-gray-700 hover:text-blue-600 hover:bg-gray-50 py-3 px-4 rounded-lg transition duration-200">
+                                <i class="fas fa-user mr-4 text-lg"></i>
+                                <span class="text-lg">Profile</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#" @click="closeMobileMenu" 
+                               class="flex items-center text-red-600 hover:text-red-700 hover:bg-red-50 py-3 px-4 rounded-lg transition duration-200">
+                                <i class="fas fa-sign-out-alt mr-4 text-lg"></i>
+                                <span class="text-lg">Logout</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+        </div>
+
+        <!-- Main Container -->
+        <div class="min-h-screen flex flex-col">
+            <!-- Header -->
+            <header class="header-gradient shadow-lg relative z-30">
+                <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+                    <button 
+                        @click="toggleMobileMenu"
+                        class="navbar-toggler lg:hidden"
+                        type="button"
+                        aria-label="Toggle navigation"
+                    >
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+
+                    <div class="flex-1 text-center lg:text-left lg:ml-0">
+                        <h1 class="text-3xl lg:text-4xl font-bold text-white tracking-wider">Q-LAP</h1>
+                        <p class="text-white/90 text-sm lg:text-base hidden sm:block">Quick Layered Annual Periodization</p>
+                    </div>
+
+                    <nav class="hidden lg:flex space-x-6">
+                        <a href="#" class="text-white hover:text-white/80 transition duration-200">
+                            <i class="fas fa-home mr-2"></i>Dashboard
+                        </a>
+                        <a href="#" class="text-white/80 font-semibold">
+                            <i class="fas fa-chart-line mr-2"></i>Visualizations
+                        </a>
+                        <a href="#" class="text-white hover:text-white/80 transition duration-200">
+                            <i class="fas fa-flask mr-2"></i>Tests
+                        </a>
+                        <a href="#" class="text-white hover:text-white/80 transition duration-200">
+                            <i class="fas fa-users mr-2"></i>Athletes
+                        </a>
+                    </nav>
+
+                    <div class="relative">
+                        <button 
+                            @click="toggleUserMenu"
+                            class="p-2 text-white hover:bg-white hover:bg-opacity-20 rounded-full transition duration-200"
+                        >
+                            <i class="fas fa-user-circle text-2xl"></i>
+                        </button>
+                        
+                        <div class="user-dropdown" :class="{'active': userMenuOpen}">
+                            <a href="#" @click="userMenuOpen = false" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 transition duration-200">
+                                <i class="fas fa-user mr-2"></i>Profile
+                            </a>
+                            <a href="#" @click="userMenuOpen = false" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 transition duration-200">
+                                <i class="fas fa-sign-out-alt mr-2"></i>Logout
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Content -->
+            <main class="flex-1 content-bg relative overflow-hidden">
+                <div class="container mx-auto px-4 py-6 h-full">
+                    <!-- Page Title -->
+                    <div class="mb-6">
+                        <h2 class="text-2xl lg:text-3xl font-bold text-white mb-2">
+                            <i class="fas fa-chart-line mr-3"></i>SELECT VISUALIZATION
+                        </h2>
+                        <div class="h-1 w-40 bg-green-400 rounded-full"></div>
+                    </div>
+
+                    <!-- Selection Controls -->
+                    <div class="viz-card rounded-xl p-6 mb-6">
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            <!-- Athlete Selection -->
+                            <div>
+                                <label class="block text-gray-700 font-medium mb-2">
+                                    <i class="fas fa-user mr-2 text-blue-500"></i>Select Athlete
+                                </label>
+                                <select 
+                                    v-model="selectedAthlete" 
+                                    class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none input-focus transition duration-200"
+                                >
+                                    <option disabled value="">-- Choose an athlete --</option>
+                                    <option 
+                                        v-for="athlete in athletes" 
+                                        :key="athlete.id" 
+                                        :value="athlete.id"
+                                    >
+                                        {{ athlete.name }}
+                                    </option>
+                                </select>
+                            </div>
+
+                            <!-- Visualization Type Selection -->
+                            <div>
+                                <label class="block text-gray-700 font-medium mb-2">
+                                    <i class="fas fa-chart-bar mr-2 text-blue-500"></i>Select Visualization Type
+                                </label>
+                                <select 
+                                    v-model="selectedVisualization" 
+                                    :disabled="!selectedAthlete"
+                                    class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none input-focus transition duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                    <option disabled value="">{{ selectedAthlete ? '-- Choose visualization --' : '-- Select athlete first --' }}</option>
+                                    <option 
+                                        v-for="viz in visualizationTypes" 
+                                        :key="viz.id" 
+                                        :value="viz.id"
+                                    >
+                                        {{ viz.name }}
+                                    </option>
+                                </select>
+                            </div>
+
+                            <!-- Generate Button -->
+                            <div class="flex items-end">
+                                <button 
+                                    @click="generateVisualization"
+                                    :disabled="!selectedAthlete || !selectedVisualization"
+                                    class="generate-button w-full px-6 py-3 rounded-lg text-white font-semibold transition duration-300"
+                                >
+                                    <i class="fas fa-play mr-2"></i>Generate Visualization
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Selected Info -->
+                        <div v-if="selectedAthlete && selectedVisualization" class="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                            <div class="flex items-center text-blue-800">
+                                <i class="fas fa-info-circle mr-2"></i>
+                                <span class="font-medium">
+                                    Generating {{ getVisualizationName(selectedVisualization) }} for {{ getAthleteName(selectedAthlete) }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Visualization Display Area -->
+                    <div v-if="!showGraphs" class="viz-card rounded-xl p-12 text-center">
+                        <i class="fas fa-chart-line text-6xl text-gray-400 mb-4"></i>
+                        <h3 class="text-xl font-bold text-gray-700 mb-2">No Visualization Selected</h3>
+                        <p class="text-gray-500">Select an athlete and visualization type above to generate graphs.</p>
+                    </div>
+
+                    <!-- Generated Graphs -->
+                    <div v-if="showGraphs" class="space-y-6">
+                        <!-- Graph 1 -->
+                        <div class="viz-card rounded-xl p-6">
+                            <h3 class="text-xl font-bold text-gray-800 mb-4">GRAPH 1</h3>
+                            <div class="graph-container" style="height: 400px;">
+                                <div v-if="!graphsGenerated" class="graph-placeholder h-full">
+                                    <div class="text-center">
+                                        <i class="fas fa-spinner fa-spin text-4xl text-gray-400 mb-4"></i>
+                                        <p class="text-gray-600">Generating visualization...</p>
+                                    </div>
+                                </div>
+                                <div v-else style="position: relative; height: 100%;">
+                                    <canvas :id="'chart1-' + selectedVisualization"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Graph 2 -->
+                        <div class="viz-card rounded-xl p-6">
+                            <h3 class="text-xl font-bold text-gray-800 mb-4">GRAPH 2</h3>
+                            <div class="graph-container" style="height: 400px;">
+                                <div v-if="!graphsGenerated" class="graph-placeholder h-full">
+                                    <div class="text-center">
+                                        <i class="fas fa-spinner fa-spin text-4xl text-gray-400 mb-4"></i>
+                                        <p class="text-gray-600">Generating visualization...</p>
+                                    </div>
+                                </div>
+                                <div v-else style="position: relative; height: 100%;">
+                                    <canvas :id="'chart2-' + selectedVisualization"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Additional Graphs Indicator -->
+                        <div class="text-center text-white text-2xl font-bold">
+                            <i class="fas fa-ellipsis-h"></i>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        new Vue({
+            el: '#app',
+            data: {
+                mobileMenuOpen: false,
+                userMenuOpen: false,
+                selectedAthlete: '',
+                selectedVisualization: '',
+                showGraphs: false,
+                graphsGenerated: false,
+                athletes: [
+                    { id: 1, name: 'John Smith' },
+                    { id: 2, name: 'Sarah Johnson' },
+                    { id: 3, name: 'Mike Davis' },
+                    { id: 4, name: 'Emily Brown' },
+                    { id: 5, name: 'Alex Wilson' },
+                    { id: 6, name: 'Laura Lee' },
+                    { id: 7, name: 'David Clark' },
+                    { id: 8, name: 'Sophia Turner' }
+                ],
+                visualizationTypes: [
+                    { 
+                        id: 'mesocycle', 
+                        name: 'Development by Mesocycle', 
+                        description: 'Multiple lines showing 5 motor abilities over weeks with mesocycle backgrounds'
+                    },
+                    { 
+                        id: 'yearly', 
+                        name: 'Motor Abilities Development (Yearly)', 
+                        description: 'Multiple lines showing 5 motor abilities development through the year'
+                    },
+                    { 
+                        id: 'tests-timeline', 
+                        name: 'Test Results Timeline', 
+                        description: 'Multiple lines showing 5 test results over time'
+                    }
+                ]
+            },
+            methods: {
+                toggleMobileMenu() {
+                    this.mobileMenuOpen = !this.mobileMenuOpen;
+                    this.userMenuOpen = false;
+                    
+                    if (this.mobileMenuOpen) {
+                        document.body.style.overflow = 'hidden';
+                    } else {
+                        document.body.style.overflow = '';
+                    }
+                },
+                closeMobileMenu() {
+                    this.mobileMenuOpen = false;
+                    document.body.style.overflow = '';
+                },
+                toggleUserMenu() {
+                    this.userMenuOpen = !this.userMenuOpen;
+                    this.mobileMenuOpen = false;
+                },
+                generateVisualization() {
+                    if (!this.selectedAthlete || !this.selectedVisualization) return;
+                    
+                    this.showGraphs = true;
+                    this.graphsGenerated = false;
+                    
+                    // Simulate graph generation delay
+                    setTimeout(() => {
+                        this.graphsGenerated = true;
+                        this.$nextTick(() => {
+                            this.createCharts();
+                        });
+                    }, 2000);
+                },
+                createCharts() {
+                    const chart1Id = 'chart1-' + this.selectedVisualization;
+                    const chart2Id = 'chart2-' + this.selectedVisualization;
+                    
+                    this.createChart1(chart1Id);
+                    this.createChart2(chart2Id);
+                },
+                createChart1(canvasId) {
+                    const ctx = document.getElementById(canvasId);
+                    if (!ctx) return;
+                    
+                    new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: this.getChart1Labels(),
+                            datasets: this.getChart1Datasets()
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    position: 'top',
+                                },
+                                title: {
+                                    display: true,
+                                    text: this.getChart1Title()
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    max: 100
+                                }
+                            },
+                            elements: {
+                                line: {
+                                    tension: 0.4
+                                }
+                            }
+                        }
+                    });
+                },
+                createChart2(canvasId) {
+                    const ctx = document.getElementById(canvasId);
+                    if (!ctx) return;
+                    
+                    new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: this.getChart2Labels(),
+                            datasets: this.getChart2Datasets()
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    position: 'top',
+                                },
+                                title: {
+                                    display: true,
+                                    text: this.getChart2Title()
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    max: 100
+                                }
+                            },
+                            elements: {
+                                line: {
+                                    tension: 0.4
+                                }
+                            }
+                        }
+                    });
+                },
+                getChart1Labels() {
+                    switch(this.selectedVisualization) {
+                        case 'mesocycle':
+                            return ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5', 'Week 6', 'Week 7', 'Week 8', 'Week 9', 'Week 10', 'Week 11', 'Week 12'];
+                        case 'yearly':
+                            return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                        case 'tests-timeline':
+                            return ['Jan 2024', 'Mar 2024', 'May 2024', 'Jul 2024', 'Sep 2024', 'Nov 2024', 'Jan 2025', 'Mar 2025'];
+                        default:
+                            return [];
+                    }
+                },
+                getChart1Datasets() {
+                    const colors = [
+                        'rgba(59, 130, 246, 1)',   // Blue
+                        'rgba(16, 185, 129, 1)',   // Green
+                        'rgba(239, 68, 68, 1)',    // Red
+                        'rgba(245, 158, 11, 1)',   // Orange
+                        'rgba(139, 92, 246, 1)'    // Purple
+                    ];
+                    
+                    switch(this.selectedVisualization) {
+                        case 'mesocycle':
+                            return [
+                                { label: 'Strength', data: [60, 65, 70, 72, 75, 78, 80, 82, 85, 87, 88, 90], borderColor: colors[0], backgroundColor: colors[0] + '20', fill: false },
+                                { label: 'Endurance', data: [55, 58, 62, 65, 68, 72, 75, 78, 80, 82, 84, 86], borderColor: colors[1], backgroundColor: colors[1] + '20', fill: false },
+                                { label: 'Speed', data: [50, 52, 55, 58, 60, 63, 66, 68, 70, 72, 74, 76], borderColor: colors[2], backgroundColor: colors[2] + '20', fill: false },
+                                { label: 'Agility', data: [45, 48, 52, 55, 58, 61, 64, 67, 70, 72, 74, 76], borderColor: colors[3], backgroundColor: colors[3] + '20', fill: false },
+                                { label: 'Flexibility', data: [65, 67, 69, 71, 73, 75, 77, 79, 81, 83, 85, 87], borderColor: colors[4], backgroundColor: colors[4] + '20', fill: false }
+                            ];
+                        case 'yearly':
+                            return [
+                                { label: 'Strength', data: [60, 65, 70, 75, 80, 85, 88, 90, 87, 85, 82, 85], borderColor: colors[0], backgroundColor: colors[0] + '20', fill: false },
+                                { label: 'Endurance', data: [55, 60, 65, 70, 75, 80, 85, 88, 86, 84, 82, 85], borderColor: colors[1], backgroundColor: colors[1] + '20', fill: false },
+                                { label: 'Speed', data: [50, 55, 60, 63, 66, 70, 74, 78, 76, 74, 72, 75], borderColor: colors[2], backgroundColor: colors[2] + '20', fill: false },
+                                { label: 'Agility', data: [45, 50, 55, 58, 62, 66, 70, 74, 72, 70, 68, 71], borderColor: colors[3], backgroundColor: colors[3] + '20', fill: false },
+                                { label: 'Flexibility', data: [65, 68, 70, 72, 74, 76, 78, 80, 82, 84, 86, 88], borderColor: colors[4], backgroundColor: colors[4] + '20', fill: false }
+                            ];
+                        case 'tests-timeline':
+                            return [
+                                { label: 'Test 1', data: [70, 72, 75, 78, 80, 82, 85, 88], borderColor: colors[0], backgroundColor: colors[0] + '20', fill: false },
+                                { label: 'Test 2', data: [65, 68, 70, 73, 76, 78, 81, 84], borderColor: colors[1], backgroundColor: colors[1] + '20', fill: false },
+                                { label: 'Test 3', data: [60, 63, 66, 69, 72, 75, 78, 81], borderColor: colors[2], backgroundColor: colors[2] + '20', fill: false },
+                                { label: 'Test 4', data: [55, 58, 61, 64, 67, 70, 73, 76], borderColor: colors[3], backgroundColor: colors[3] + '20', fill: false },
+                                { label: 'Test 5', data: [68, 70, 72, 74, 76, 78, 80, 82], borderColor: colors[4], backgroundColor: colors[4] + '20', fill: false }
+                            ];
+                        default:
+                            return [];
+                    }
+                },
+                getChart2Labels() {
+                    switch(this.selectedVisualization) {
+                        case 'mesocycle':
+                            return ['Week 13', 'Week 14', 'Week 15', 'Week 16', 'Week 17', 'Week 18', 'Week 19', 'Week 20'];
+                        case 'yearly':
+                            return ['2022', '2023', '2024', '2025'];
+                        case 'tests-timeline':
+                            return ['2022', '2023', '2024', '2025'];
+                        default:
+                            return [];
+                    }
+                },
+                getChart2Datasets() {
+                    const colors = [
+                        'rgba(59, 130, 246, 1)',   // Blue
+                        'rgba(16, 185, 129, 1)',   // Green
+                        'rgba(239, 68, 68, 1)',    // Red
+                        'rgba(245, 158, 11, 1)',   // Orange
+                        'rgba(139, 92, 246, 1)'    // Purple
+                    ];
+                    
+                    switch(this.selectedVisualization) {
+                        case 'mesocycle':
+                            return [
+                                { label: 'Strength', data: [88, 89, 91, 93, 95, 94, 92, 90], borderColor: colors[0], backgroundColor: colors[0] + '20', fill: false },
+                                { label: 'Endurance', data: [84, 86, 88, 90, 92, 91, 89, 87], borderColor: colors[1], backgroundColor: colors[1] + '20', fill: false },
+                                { label: 'Speed', data: [74, 76, 78, 80, 82, 81, 79, 77], borderColor: colors[2], backgroundColor: colors[2] + '20', fill: false },
+                                { label: 'Agility', data: [74, 76, 78, 80, 82, 81, 79, 77], borderColor: colors[3], backgroundColor: colors[3] + '20', fill: false },
+                                { label: 'Flexibility', data: [85, 87, 89, 91, 93, 92, 90, 88], borderColor: colors[4], backgroundColor: colors[4] + '20', fill: false }
+                            ];
+                        case 'yearly':
+                            return [
+                                { label: 'Strength', data: [70, 75, 82, 88], borderColor: colors[0], backgroundColor: colors[0] + '20', fill: false },
+                                { label: 'Endurance', data: [68, 73, 80, 86], borderColor: colors[1], backgroundColor: colors[1] + '20', fill: false },
+                                { label: 'Speed', data: [65, 70, 76, 82], borderColor: colors[2], backgroundColor: colors[2] + '20', fill: false },
+                                { label: 'Agility', data: [62, 67, 74, 80], borderColor: colors[3], backgroundColor: colors[3] + '20', fill: false },
+                                { label: 'Flexibility', data: [72, 77, 84, 90], borderColor: colors[4], backgroundColor: colors[4] + '20', fill: false }
+                            ];
+                        case 'tests-timeline':
+                            return [
+                                { label: 'Test 1', data: [68, 75, 82, 88], borderColor: colors[0], backgroundColor: colors[0] + '20', fill: false },
+                                { label: 'Test 2', data: [62, 69, 76, 84], borderColor: colors[1], backgroundColor: colors[1] + '20', fill: false },
+                                { label: 'Test 3', data: [55, 62, 70, 81], borderColor: colors[2], backgroundColor: colors[2] + '20', fill: false },
+                                { label: 'Test 4', data: [50, 57, 65, 76], borderColor: colors[3], backgroundColor: colors[3] + '20', fill: false },
+                                { label: 'Test 5', data: [65, 72, 78, 82], borderColor: colors[4], backgroundColor: colors[4] + '20', fill: false }
+                            ];
+                        default:
+                            return [];
+                    }
+                },
+                getChart1Title() {
+                    switch(this.selectedVisualization) {
+                        case 'mesocycle':
+                            return '5 Motor Abilities Development by Mesocycle (Weeks 1-12)';
+                        case 'yearly':
+                            return '5 Motor Abilities Development Through the Year';
+                        case 'tests-timeline':
+                            return '5 Test Results Over Time';
+                        default:
+                            return 'Motor Abilities Chart';
+                    }
+                },
+                getChart2Title() {
+                    switch(this.selectedVisualization) {
+                        case 'mesocycle':
+                            return '5 Motor Abilities Development by Mesocycle (Weeks 13-20)';
+                        case 'yearly':
+                            return '5 Motor Abilities - Multi-Year Comparison';
+                        case 'tests-timeline':
+                            return '5 Test Results - Annual Averages';
+                        default:
+                            return 'Performance Chart';
+                    }
+                },
+                getAthleteName(athleteId) {
+                    const athlete = this.athletes.find(a => a.id == athleteId);
+                    return athlete ? athlete.name : '';
+                },
+                getVisualizationName(vizId) {
+                    const viz = this.visualizationTypes.find(v => v.id === vizId);
+                    return viz ? viz.name : '';
+                }
+            },
+            mounted() {
+                document.addEventListener('click', (e) => {
+                    if (!e.target.closest('.relative')) {
+                        this.userMenuOpen = false;
+                    }
+                });
+                
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') {
+                        this.closeMobileMenu();
+                        this.userMenuOpen = false;
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

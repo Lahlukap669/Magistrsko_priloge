@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Q-LAP - Account Settings</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #3b82f6 0%, #10b981 100%);
+        }
+        .header-gradient {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        .content-bg {
+            background: linear-gradient(135deg, #3b82f6 0%, #10b981 100%);
+        }
+        .form-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+        .input-focus:focus {
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+            border-color: #3b82f6;
+        }
+        .save-button {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+        }
+        .save-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.6);
+        }
+        .cancel-button {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4);
+        }
+        .cancel-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(239, 68, 68, 0.6);
+        }
+        .error-text {
+            color: #ef4444;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+        /* Mobile Menu Styles */
+        .mobile-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: white;
+            z-index: 9999;
+            transform: translateX(-100%);
+            transition: transform 0.3s ease-in-out;
+            overflow-y: auto;
+        }
+        .mobile-menu.active {
+            transform: translateX(0);
+        }
+        .navbar-toggler {
+            padding: 0.25rem 0.5rem;
+            font-size: 1.25rem;
+            line-height: 1;
+            background-color: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 0.375rem;
+            transition: box-shadow 0.15s ease-in-out;
+        }
+        .navbar-toggler:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        .navbar-toggler:focus {
+            text-decoration: none;
+            outline: 0;
+            box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.25);
+        }
+        .navbar-toggler-icon {
+            display: inline-block;
+            width: 1.5em;
+            height: 1.5em;
+            vertical-align: middle;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255, 255, 255, 0.75%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: 100%;
+        }
+        .user-dropdown {
+            position: absolute;
+            right: 0;
+            top: 100%;
+            margin-top: 0.5rem;
+            width: 12rem;
+            background: white;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            padding: 0.5rem 0;
+            z-index: 50;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: all 0.2s ease;
+        }
+        .user-dropdown.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gray-100">
+    <div id="app">
+        <!-- Mobile Menu -->
+        <div class="mobile-menu lg:hidden" :class="{'active': mobileMenuOpen}">
+            <div class="header-gradient p-4 flex justify-between items-center">
+                <h2 class="text-white text-xl font-bold">Q-LAP Menu</h2>
+                <button 
+                    @click="closeMobileMenu"
+                    class="text-white text-2xl p-2 hover:bg-white hover:bg-opacity-20 rounded-full"
+                >
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <nav class="p-6">
+                <ul class="space-y-4">
+                    <li>
+                        <a href="#" @click="closeMobileMenu" 
+                           class="flex items-center text-gray-700 hover:text-blue-600 hover:bg-gray-50 py-3 px-4 rounded-lg transition duration-200">
+                            <i class="fas fa-home mr-4 text-lg"></i>
+                            <span class="text-lg">Dashboard</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" @click="closeMobileMenu" 
+                           class="flex items-center text-blue-600 bg-blue-50 py-3 px-4 rounded-lg transition duration-200">
+                            <i class="fas fa-cog mr-4 text-lg"></i>
+                            <span class="text-lg">Account Settings</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" @click="closeMobileMenu" 
+                           class="flex items-center text-gray-700 hover:text-blue-600 hover:bg-gray-50 py-3 px-4 rounded-lg transition duration-200">
+                            <i class="fas fa-flask mr-4 text-lg"></i>
+                            <span class="text-lg">Tests</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" @click="closeMobileMenu" 
+                           class="flex items-center text-gray-700 hover:text-blue-600 hover:bg-gray-50 py-3 px-4 rounded-lg transition duration-200">
+                            <i class="fas fa-users mr-4 text-lg"></i>
+                            <span class="text-lg">Athletes</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" @click="closeMobileMenu" 
+                           class="flex items-center text-gray-700 hover:text-blue-600 hover:bg-gray-50 py-3 px-4 rounded-lg transition duration-200">
+                            <i class="fas fa-chart-line mr-4 text-lg"></i>
+                            <span class="text-lg">Visualizations</span>
+                        </a>
+                    </li>
+                </ul>
+                
+                <div class="mt-8 pt-6 border-t border-gray-200">
+                    <ul class="space-y-4">
+                        <li>
+                            <a href="#" @click="closeMobileMenu" 
+                               class="flex items-center text-gray-700 hover:text-blue-600 hover:bg-gray-50 py-3 px-4 rounded-lg transition duration-200">
+                                <i class="fas fa-user mr-4 text-lg"></i>
+                                <span class="text-lg">Profile</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#" @click="closeMobileMenu" 
+                               class="flex items-center text-red-600 hover:text-red-700 hover:bg-red-50 py-3 px-4 rounded-lg transition duration-200">
+                                <i class="fas fa-sign-out-alt mr-4 text-lg"></i>
+                                <span class="text-lg">Logout</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+        </div>
+
+        <!-- Main Container -->
+        <div class="min-h-screen flex flex-col">
+            <!-- Header -->
+            <header class="header-gradient shadow-lg relative z-30">
+                <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+                    <button 
+                        @click="toggleMobileMenu"
+                        class="navbar-toggler lg:hidden"
+                        type="button"
+                        aria-label="Toggle navigation"
+                    >
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+
+                    <div class="flex-1 text-center lg:text-left lg:ml-0">
+                        <h1 class="text-3xl lg:text-4xl font-bold text-white tracking-wider">Q-LAP</h1>
+                        <p class="text-white/90 text-sm lg:text-base hidden sm:block">Quick Layered Annual Periodization</p>
+                    </div>
+
+                    <nav class="hidden lg:flex space-x-6">
+                        <a href="#" class="text-white hover:text-white/80 transition duration-200">
+                            <i class="fas fa-home mr-2"></i>Dashboard
+                        </a>
+                        <a href="#" class="text-white/80 font-semibold">
+                            <i class="fas fa-cog mr-2"></i>Account Settings
+                        </a>
+                        <a href="#" class="text-white hover:text-white/80 transition duration-200">
+                            <i class="fas fa-flask mr-2"></i>Tests
+                        </a>
+                        <a href="#" class="text-white hover:text-white/80 transition duration-200">
+                            <i class="fas fa-users mr-2"></i>Athletes
+                        </a>
+                        <a href="#" class="text-white hover:text-white/80 transition duration-200">
+                            <i class="fas fa-chart-line mr-2"></i>Visualizations
+                        </a>
+                    </nav>
+
+                    <div class="relative">
+                        <button 
+                            @click="toggleUserMenu"
+                            class="p-2 text-white hover:bg-white hover:bg-opacity-20 rounded-full transition duration-200"
+                        >
+                            <i class="fas fa-user-circle text-2xl"></i>
+                        </button>
+                        
+                        <div class="user-dropdown" :class="{'active': userMenuOpen}">
+                            <a href="#" @click="userMenuOpen = false" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 transition duration-200">
+                                <i class="fas fa-user mr-2"></i>Profile
+                            </a>
+                            <a href="#" @click="userMenuOpen = false" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 transition duration-200">
+                                <i class="fas fa-sign-out-alt mr-2"></i>Logout
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Content -->
+            <main class="flex-1 content-bg relative overflow-hidden">
+                <div class="container mx-auto px-4 py-6 h-full">
+                    <!-- Page Title -->
+                    <div class="mb-6">
+                        <h2 class="text-2xl lg:text-3xl font-bold text-white mb-2">
+                            <i class="fas fa-cog mr-3"></i>ACCOUNT SETTINGS
+                        </h2>
+                        <div class="h-1 w-32 bg-green-400 rounded-full"></div>
+                    </div>
+
+                    <!-- Account Settings Form -->
+                    <div class="form-card rounded-xl p-6 max-w-lg mx-auto">
+                        <form @submit.prevent="saveSettings">
+                            <!-- Email -->
+                            <div class="mb-6">
+                                <label for="email" class="block text-gray-700 font-medium mb-2">
+                                    <i class="fas fa-envelope mr-2 text-blue-500"></i>Email
+                                </label>
+                                <input 
+                                    type="email" 
+                                    id="email" 
+                                    v-model="email" 
+                                    class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none input-focus transition duration-200" 
+                                    placeholder="Enter your email" 
+                                    required
+                                >
+                                <p v-if="emailError" class="error-text">{{ emailError }}</p>
+                            </div>
+
+                            <!-- Password -->
+                            <div class="mb-6">
+                                <label for="password" class="block text-gray-700 font-medium mb-2">
+                                    <i class="fas fa-lock mr-2 text-blue-500"></i>New Password
+                                </label>
+                                <input 
+                                    type="password" 
+                                    id="password" 
+                                    v-model="password" 
+                                    class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none input-focus transition duration-200" 
+                                    placeholder="Enter new password" 
+                                >
+                                <p v-if="passwordError" class="error-text">{{ passwordError }}</p>
+                            </div>
+
+                            <!-- Phone Number -->
+                            <div class="mb-6">
+                                <label for="phone" class="block text-gray-700 font-medium mb-2">
+                                    <i class="fas fa-phone mr-2 text-blue-500"></i>Phone Number
+                                </label>
+                                <input 
+                                    type="tel" 
+                                    id="phone" 
+                                    v-model="phone" 
+                                    class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none input-focus transition duration-200" 
+                                    placeholder="Enter phone number" 
+                                >
+                                <p v-if="phoneError" class="error-text">{{ phoneError }}</p>
+                            </div>
+
+                            <!-- Buttons -->
+                            <div class="flex space-x-4">
+                                <button 
+                                    type="submit" 
+                                    class="save-button flex-1 py-3 text-white font-bold text-lg rounded-xl transition duration-300"
+                                >
+                                    <i class="fas fa-save mr-2"></i>Save Changes
+                                </button>
+                                <button 
+                                    type="button" 
+                                    @click="cancelChanges" 
+                                    class="cancel-button flex-1 py-3 text-white font-bold text-lg rounded-xl transition duration-300"
+                                >
+                                    <i class="fas fa-times mr-2"></i>Cancel
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        new Vue({
+            el: '#app',
+            data: {
+                mobileMenuOpen: false,
+                userMenuOpen: false,
+                email: 'trainer@qlap.com',
+                password: '',
+                phone: '+1 234 567-8900',
+                emailError: '',
+                passwordError: '',
+                phoneError: ''
+            },
+            methods: {
+                toggleMobileMenu() {
+                    this.mobileMenuOpen = !this.mobileMenuOpen;
+                    this.userMenuOpen = false;
+                    if (this.mobileMenuOpen) {
+                        document.body.style.overflow = 'hidden';
+                    } else {
+                        document.body.style.overflow = '';
+                    }
+                },
+                closeMobileMenu() {
+                    this.mobileMenuOpen = false;
+                    document.body.style.overflow = '';
+                },
+                toggleUserMenu() {
+                    this.userMenuOpen = !this.userMenuOpen;
+                    this.mobileMenuOpen = false;
+                },
+                validateEmail(email) {
+                    const re = /^(([^<>()[\]\\.,;:\s@\"]+(\.[^<>()[\]\\.,;:\s@\"]+)*)|(\".+\"))@(([^<>()[\]\\.,;:\s@\"]+\.)+[^<>()[\]\\.,;:\s@\"]{2,})$/i;
+                    return re.test(email);
+                },
+                validatePhone(phone) {
+                    // Simple phone validation: digits, spaces, +, -, () allowed
+                    const re = /^[+]?[(]?[0-9]{1,4}[)]?[-\s./0-9]*$/;
+                    return phone === '' || re.test(phone);
+                },
+                saveSettings() {
+                    this.emailError = '';
+                    this.passwordError = '';
+                    this.phoneError = '';
+
+                    if (!this.validateEmail(this.email)) {
+                        this.emailError = 'Please enter a valid email address.';
+                    }
+
+                    if (this.password && this.password.length < 6) {
+                        this.passwordError = 'Password must be at least 6 characters.';
+                    }
+
+                    if (!this.validatePhone(this.phone)) {
+                        this.phoneError = 'Please enter a valid phone number.';
+                    }
+
+                    if (this.emailError || this.passwordError || this.phoneError) {
+                        return;
+                    }
+
+                    // Simulate saving data
+                    alert('Account settings saved successfully!');
+                    this.password = '';
+                },
+                cancelChanges() {
+                    if (confirm('Are you sure you want to cancel? All unsaved changes will be lost.')) {
+                        // Reset fields to default or previous values
+                        this.email = 'trainer@qlap.com';
+                        this.password = '';
+                        this.phone = '+1 234 567-8900';
+                        this.emailError = '';
+                        this.passwordError = '';
+                        this.phoneError = '';
+                    }
+                }
+            },
+            mounted() {
+                document.addEventListener('click', (e) => {
+                    if (!e.target.closest('.relative')) {
+                        this.userMenuOpen = false;
+                    }
+                });
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') {
+                        this.closeMobileMenu();
+                        this.userMenuOpen = false;
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

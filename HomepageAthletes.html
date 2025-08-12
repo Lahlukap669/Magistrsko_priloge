@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Q-LAP - Athlete Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #3b82f6 0%, #10b981 100%);
+        }
+        .header-gradient {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        .content-bg {
+            background: linear-gradient(135deg, #3b82f6 0%, #10b981 100%);
+        }
+        .exercise-row {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+        .exercise-row:hover {
+            background: rgba(255, 255, 255, 1);
+            transform: translateY(-1px);
+        }
+        .exercise-row.completed {
+            background: rgba(34, 197, 94, 0.1);
+            border-left: 4px solid #22c55e;
+        }
+        .action-button {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+            transition: all 0.3s ease;
+        }
+        .action-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.6);
+        }
+        .secondary-button {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+        }
+        .secondary-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.6);
+        }
+        
+        /* Mobile Menu Styles */
+        .mobile-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: white;
+            z-index: 9999;
+            transform: translateX(-100%);
+            transition: transform 0.3s ease-in-out;
+            overflow-y: auto;
+        }
+        
+        .mobile-menu.active {
+            transform: translateX(0);
+        }
+        
+        /* Bootstrap-style hamburger icon */
+        .navbar-toggler {
+            padding: 0.25rem 0.5rem;
+            font-size: 1.25rem;
+            line-height: 1;
+            background-color: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 0.375rem;
+            transition: box-shadow 0.15s ease-in-out;
+        }
+        
+        .navbar-toggler:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        .navbar-toggler:focus {
+            text-decoration: none;
+            outline: 0;
+            box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.25);
+        }
+        
+        .navbar-toggler-icon {
+            display: inline-block;
+            width: 1.5em;
+            height: 1.5em;
+            vertical-align: middle;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255, 255, 255, 0.75%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: 100%;
+        }
+        
+        /* User Menu Dropdown */
+        .user-dropdown {
+            position: absolute;
+            right: 0;
+            top: 100%;
+            margin-top: 0.5rem;
+            width: 12rem;
+            background: white;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            padding: 0.5rem 0;
+            z-index: 50;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: all 0.2s ease;
+        }
+        
+        .user-dropdown.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+        
+        .effort-bar {
+            background: linear-gradient(90deg, #22c55e 0%, #16a34a 100%);
+        }
+        
+        .nav-arrow {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .nav-arrow:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gray-100">
+    <div id="app">
+        <!-- Mobile Menu -->
+        <div class="mobile-menu lg:hidden" :class="{'active': mobileMenuOpen}">
+            <!-- Mobile Menu Header -->
+            <div class="header-gradient p-4 flex justify-between items-center">
+                <h2 class="text-white text-xl font-bold">Q-LAP Menu</h2>
+                <button 
+                    @click="closeMobileMenu"
+                    class="text-white text-2xl p-2 hover:bg-white hover:bg-opacity-20 rounded-full"
+                >
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <!-- Mobile Menu Content -->
+            <nav class="p-6">
+                <ul class="space-y-4">
+                    <li>
+                        <a href="#" @click="closeMobileMenu" 
+                           class="flex items-center text-gray-700 hover:text-blue-600 hover:bg-gray-50 py-3 px-4 rounded-lg transition duration-200">
+                            <i class="fas fa-home mr-4 text-lg"></i>
+                            <span class="text-lg">Today</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" @click="closeMobileMenu" 
+                           class="flex items-center text-gray-700 hover:text-blue-600 hover:bg-gray-50 py-3 px-4 rounded-lg transition duration-200">
+                            <i class="fas fa-calendar-alt mr-4 text-lg"></i>
+                            <span class="text-lg">My Plan</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" @click="closeMobileMenu" 
+                           class="flex items-center text-gray-700 hover:text-blue-600 hover:bg-gray-50 py-3 px-4 rounded-lg transition duration-200">
+                            <i class="fas fa-chart-line mr-4 text-lg"></i>
+                            <span class="text-lg">Progress</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" @click="closeMobileMenu" 
+                           class="flex items-center text-gray-700 hover:text-blue-600 hover:bg-gray-50 py-3 px-4 rounded-lg transition duration-200">
+                            <i class="fas fa-trophy mr-4 text-lg"></i>
+                            <span class="text-lg">Achievements</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" @click="closeMobileMenu" 
+                           class="flex items-center text-gray-700 hover:text-blue-600 hover:bg-gray-50 py-3 px-4 rounded-lg transition duration-200">
+                            <i class="fas fa-cog mr-4 text-lg"></i>
+                            <span class="text-lg">Settings</span>
+                        </a>
+                    </li>
+                </ul>
+                
+                <!-- Mobile User Actions -->
+                <div class="mt-8 pt-6 border-t border-gray-200">
+                    <ul class="space-y-4">
+                        <li>
+                            <a href="#" @click="closeMobileMenu" 
+                               class="flex items-center text-gray-700 hover:text-blue-600 hover:bg-gray-50 py-3 px-4 rounded-lg transition duration-200">
+                                <i class="fas fa-user mr-4 text-lg"></i>
+                                <span class="text-lg">Profile</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#" @click="closeMobileMenu" 
+                               class="flex items-center text-red-600 hover:text-red-700 hover:bg-red-50 py-3 px-4 rounded-lg transition duration-200">
+                                <i class="fas fa-sign-out-alt mr-4 text-lg"></i>
+                                <span class="text-lg">Logout</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+        </div>
+
+        <!-- Main Container -->
+        <div class="min-h-screen flex flex-col">
+            <!-- Header -->
+            <header class="header-gradient shadow-lg relative z-30">
+                <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+                    <!-- Bootstrap-style Hamburger Menu -->
+                    <button 
+                        @click="toggleMobileMenu"
+                        class="navbar-toggler lg:hidden"
+                        type="button"
+                        aria-label="Toggle navigation"
+                    >
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+
+                    <!-- Title -->
+                    <div class="flex-1 text-center lg:text-left lg:ml-0">
+                        <h1 class="text-3xl lg:text-4xl font-bold text-white tracking-wider">Q-LAP</h1>
+                        <p class="text-white/90 text-sm lg:text-base hidden sm:block">Quick Layered Annual Periodization</p>
+                    </div>
+
+                    <!-- Desktop Menu -->
+                    <nav class="hidden lg:flex space-x-6">
+                        <a href="#" class="text-white hover:text-white/80 transition duration-200">
+                            <i class="fas fa-home mr-2"></i>Today
+                        </a>
+                        <a href="#" class="text-white hover:text-white/80 transition duration-200">
+                            <i class="fas fa-calendar-alt mr-2"></i>My Plan
+                        </a>
+                        <a href="#" class="text-white hover:text-white/80 transition duration-200">
+                            <i class="fas fa-chart-line mr-2"></i>Progress
+                        </a>
+                        <a href="#" class="text-white hover:text-white/80 transition duration-200">
+                            <i class="fas fa-trophy mr-2"></i>Achievements
+                        </a>
+                    </nav>
+
+                    <!-- User Menu -->
+                    <div class="relative">
+                        <button 
+                            @click="toggleUserMenu"
+                            class="p-2 text-white hover:bg-white hover:bg-opacity-20 rounded-full transition duration-200"
+                        >
+                            <i class="fas fa-user-circle text-2xl"></i>
+                        </button>
+                        
+                        <!-- User Dropdown -->
+                        <div class="user-dropdown" :class="{'active': userMenuOpen}">
+                            <a href="#" @click="userMenuOpen = false" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 transition duration-200">
+                                <i class="fas fa-user mr-2"></i>Profile
+                            </a>
+                            <a href="#" @click="userMenuOpen = false" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 transition duration-200">
+                                <i class="fas fa-sign-out-alt mr-2"></i>Logout
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Content -->
+            <main class="flex-1 content-bg relative overflow-hidden">
+                <div class="container mx-auto px-4 py-6 h-full">
+                    <!-- Today Section with Navigation Arrows -->
+                    <div class="mb-6 flex justify-between items-center">
+                        <div>
+                            <h2 class="text-2xl lg:text-3xl font-bold text-white mb-2">
+                                <i class="fas fa-calendar-day mr-3"></i>TODAY
+                            </h2>
+                            <div class="h-1 w-20 bg-green-400 rounded-full"></div>
+                        </div>
+                        
+                        <!-- Navigation Arrows positioned next to TODAY -->
+                        <div class="flex space-x-2">
+                            <button 
+                                @click="previousDay"
+                                class="nav-arrow p-3 text-white rounded-lg transition duration-200 hover:scale-105"
+                            >
+                                <i class="fas fa-chevron-left text-lg"></i>
+                            </button>
+                            <button 
+                                @click="nextDay"
+                                class="nav-arrow p-3 text-white rounded-lg transition duration-200 hover:scale-105"
+                            >
+                                <i class="fas fa-chevron-right text-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Exercise Table -->
+                    <div class="bg-white bg-opacity-95 backdrop-blur rounded-xl shadow-lg overflow-hidden mb-6">
+                        <!-- Table Header -->
+                        <div class="bg-gradient-to-r from-blue-500 to-blue-600 text-white p-4">
+                            <div class="grid grid-cols-4 gap-4 font-bold text-center">
+                                <div>NAME</div>
+                                <div>SETS</div>
+                                <div>REPS</div>
+                                <div>EFFORT</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Exercise Rows -->
+                        <div class="divide-y divide-gray-200">
+                            <div 
+                                v-for="exercise in exercises" 
+                                :key="exercise.id"
+                                class="exercise-row p-4 cursor-pointer"
+                                :class="{'completed': exercise.completed}"
+                                @click="toggleExercise(exercise.id)"
+                            >
+                                <div class="grid grid-cols-4 gap-4 items-center text-center">
+                                    <div class="flex items-center">
+                                        <i 
+                                            :class="exercise.completed ? 'fas fa-check-circle text-green-500' : 'far fa-circle text-gray-400'"
+                                            class="mr-2"
+                                        ></i>
+                                        <span class="font-semibold text-gray-800">{{ exercise.name }}</span>
+                                    </div>
+                                    <div class="text-gray-700 font-medium">{{ exercise.sets }}</div>
+                                    <div class="text-gray-700 font-medium">{{ exercise.reps }}</div>
+                                    <div class="flex items-center justify-center">
+                                        <div class="w-16 bg-gray-200 rounded-full h-2 mr-2">
+                                            <div 
+                                                class="effort-bar h-2 rounded-full transition-all duration-300"
+                                                :style="{width: exercise.effort + '%'}"
+                                            ></div>
+                                        </div>
+                                        <span class="text-sm font-medium text-gray-700">{{ exercise.effort }}%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- More indicator -->
+                        <div class="p-4 text-center text-gray-500">
+                            <span class="text-xl">...</span>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="space-y-4">
+                        <!-- Select Finished Button -->
+                        <button 
+                            @click="selectFinished"
+                            class="action-button w-full py-4 px-6 text-white font-bold text-lg rounded-xl transition duration-300"
+                        >
+                            <i class="fas fa-check mr-2"></i>SELECT FINISHED
+                        </button>
+                        
+                        <!-- Check Plan Button -->
+                        <button 
+                            @click="checkPlan"
+                            class="secondary-button w-full py-4 px-6 text-white font-bold text-lg rounded-xl transition duration-300"
+                        >
+                            <i class="fas fa-clipboard-list mr-2"></i>CHECK PLAN
+                        </button>
+                    </div>
+
+                    <!-- Progress Summary -->
+                    <div class="mt-6 bg-white bg-opacity-95 backdrop-blur rounded-xl p-6">
+                        <h3 class="text-lg font-bold text-gray-800 mb-4">Today's Progress</h3>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-gray-600">Completed Exercises</span>
+                            <span class="font-bold text-gray-800">{{ completedCount }}/{{ exercises.length }}</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-3">
+                            <div 
+                                class="bg-gradient-to-r from-green-500 to-green-600 h-3 rounded-full transition-all duration-300"
+                                :style="{width: progressPercentage + '%'}"
+                            ></div>
+                        </div>
+                        <div class="text-right mt-1">
+                            <span class="text-sm text-gray-600">{{ progressPercentage }}% Complete</span>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        new Vue({
+            el: '#app',
+            data: {
+                mobileMenuOpen: false,
+                userMenuOpen: false,
+                exercises: [
+                    { id: 1, name: 'EXE-1', sets: 3, reps: 10, effort: 75, completed: false },
+                    { id: 2, name: 'EXE-2', sets: 3, reps: 10, effort: 75, completed: false },
+                    { id: 3, name: 'EXE-3', sets: 3, reps: 10, effort: 75, completed: false },
+                    { id: 4, name: 'EXE-4', sets: 3, reps: 10, effort: 75, completed: false }
+                ]
+            },
+            computed: {
+                completedCount() {
+                    return this.exercises.filter(ex => ex.completed).length;
+                },
+                progressPercentage() {
+                    return Math.round((this.completedCount / this.exercises.length) * 100);
+                }
+            },
+            methods: {
+                toggleMobileMenu() {
+                    this.mobileMenuOpen = !this.mobileMenuOpen;
+                    this.userMenuOpen = false;
+                    
+                    if (this.mobileMenuOpen) {
+                        document.body.style.overflow = 'hidden';
+                    } else {
+                        document.body.style.overflow = '';
+                    }
+                },
+                closeMobileMenu() {
+                    this.mobileMenuOpen = false;
+                    document.body.style.overflow = '';
+                },
+                toggleUserMenu() {
+                    this.userMenuOpen = !this.userMenuOpen;
+                    this.mobileMenuOpen = false;
+                },
+                toggleExercise(id) {
+                    const exercise = this.exercises.find(ex => ex.id === id);
+                    if (exercise) {
+                        exercise.completed = !exercise.completed;
+                    }
+                },
+                selectFinished() {
+                    const completedExercises = this.exercises.filter(ex => ex.completed);
+                    if (completedExercises.length === 0) {
+                        alert('Please select exercises you have completed first.');
+                        return;
+                    }
+                    
+                    alert(`Marked ${completedExercises.length} exercises as finished!`);
+                    console.log('Finished exercises:', completedExercises);
+                },
+                checkPlan() {
+                    alert('Opening your training plan...');
+                    console.log('Navigating to training plan');
+                },
+                previousDay() {
+                    console.log('Navigate to previous day');
+                    alert('Loading previous day...');
+                },
+                nextDay() {
+                    console.log('Navigate to next day');
+                    alert('Loading next day...');
+                }
+            },
+            mounted() {
+                document.addEventListener('click', (e) => {
+                    if (!e.target.closest('.relative')) {
+                        this.userMenuOpen = false;
+                    }
+                });
+                
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') {
+                        this.closeMobileMenu();
+                        this.userMenuOpen = false;
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

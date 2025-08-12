@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Q-LAP - Tests Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #3b82f6 0%, #10b981 100%);
+        }
+        .header-gradient {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        .content-bg {
+            background: linear-gradient(135deg, #3b82f6 0%, #10b981 100%);
+        }
+        .test-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .test-card:hover {
+            background: rgba(255, 255, 255, 1);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+        .test-card.active {
+            border-bottom: 4px solid #10b981;
+            background: rgba(255, 255, 255, 1);
+        }
+        .filter-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+        .add-button {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+        }
+        .add-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.6);
+        }
+        .input-focus:focus {
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+            border-color: #3b82f6;
+        }
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .status-active {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+        .status-draft {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            color: white;
+        }
+        .status-completed {
+            background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+            color: white;
+        }
+        
+        /* Mobile Menu Styles */
+        .mobile-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: white;
+            z-index: 9999;
+            transform: translateX(-100%);
+            transition: transform 0.3s ease-in-out;
+            overflow-y: auto;
+        }
+        
+        .mobile-menu.active {
+            transform: translateX(0);
+        }
+        
+        .navbar-toggler {
+            padding: 0.25rem 0.5rem;
+            font-size: 1.25rem;
+            line-height: 1;
+            background-color: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 0.375rem;
+            transition: box-shadow 0.15s ease-in-out;
+        }
+        
+        .navbar-toggler:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        .navbar-toggler:focus {
+            text-decoration: none;
+            outline: 0;
+            box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.25);
+        }
+        
+        .navbar-toggler-icon {
+            display: inline-block;
+            width: 1.5em;
+            height: 1.5em;
+            vertical-align: middle;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255, 255, 255, 0.75%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: 100%;
+        }
+        
+        .user-dropdown {
+            position: absolute;
+            right: 0;
+            top: 100%;
+            margin-top: 0.5rem;
+            width: 12rem;
+            background: white;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            padding: 0.5rem 0;
+            z-index: 50;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: all 0.2s ease;
+        }
+        
+        .user-dropdown.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+        
+        .stats-card {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gray-100">
+    <div id="app">
+        <!-- Mobile Menu -->
+        <div class="mobile-menu lg:hidden" :class="{'active': mobileMenuOpen}">
+            <div class="header-gradient p-4 flex justify-between items-center">
+                <h2 class="text-white text-xl font-bold">Q-LAP Menu</h2>
+                <button 
+                    @click="closeMobileMenu"
+                    class="text-white text-2xl p-2 hover:bg-white hover:bg-opacity-20 rounded-full"
+                >
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <nav class="p-6">
+                <ul class="space-y-4">
+                    <li>
+                        <a href="#" @click="closeMobileMenu" 
+                           class="flex items-center text-gray-700 hover:text-blue-600 hover:bg-gray-50 py-3 px-4 rounded-lg transition duration-200">
+                            <i class="fas fa-home mr-4 text-lg"></i>
+                            <span class="text-lg">Dashboard</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" @click="closeMobileMenu" 
+                           class="flex items-center text-blue-600 bg-blue-50 py-3 px-4 rounded-lg transition duration-200">
+                            <i class="fas fa-flask mr-4 text-lg"></i>
+                            <span class="text-lg">Tests</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" @click="closeMobileMenu" 
+                           class="flex items-center text-gray-700 hover:text-blue-600 hover:bg-gray-50 py-3 px-4 rounded-lg transition duration-200">
+                            <i class="fas fa-calendar-alt mr-4 text-lg"></i>
+                            <span class="text-lg">Periodizations</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" @click="closeMobileMenu" 
+                           class="flex items-center text-gray-700 hover:text-blue-600 hover:bg-gray-50 py-3 px-4 rounded-lg transition duration-200">
+                            <i class="fas fa-users mr-4 text-lg"></i>
+                            <span class="text-lg">Athletes</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" @click="closeMobileMenu" 
+                           class="flex items-center text-gray-700 hover:text-blue-600 hover:bg-gray-50 py-3 px-4 rounded-lg transition duration-200">
+                            <i class="fas fa-chart-line mr-4 text-lg"></i>
+                            <span class="text-lg">Analytics</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" @click="closeMobileMenu" 
+                           class="flex items-center text-gray-700 hover:text-blue-600 hover:bg-gray-50 py-3 px-4 rounded-lg transition duration-200">
+                            <i class="fas fa-cog mr-4 text-lg"></i>
+                            <span class="text-lg">Settings</span>
+                        </a>
+                    </li>
+                </ul>
+                
+                <div class="mt-8 pt-6 border-t border-gray-200">
+                    <ul class="space-y-4">
+                        <li>
+                            <a href="#" @click="closeMobileMenu" 
+                               class="flex items-center text-gray-700 hover:text-blue-600 hover:bg-gray-50 py-3 px-4 rounded-lg transition duration-200">
+                                <i class="fas fa-user mr-4 text-lg"></i>
+                                <span class="text-lg">Profile</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="#" @click="closeMobileMenu" 
+                               class="flex items-center text-red-600 hover:text-red-700 hover:bg-red-50 py-3 px-4 rounded-lg transition duration-200">
+                                <i class="fas fa-sign-out-alt mr-4 text-lg"></i>
+                                <span class="text-lg">Logout</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+        </div>
+
+        <!-- Main Container -->
+        <div class="min-h-screen flex flex-col">
+            <!-- Header -->
+            <header class="header-gradient shadow-lg relative z-30">
+                <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+                    <button 
+                        @click="toggleMobileMenu"
+                        class="navbar-toggler lg:hidden"
+                        type="button"
+                        aria-label="Toggle navigation"
+                    >
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+
+                    <div class="flex-1 text-center lg:text-left lg:ml-0">
+                        <h1 class="text-3xl lg:text-4xl font-bold text-white tracking-wider">Q-LAP</h1>
+                        <p class="text-white/90 text-sm lg:text-base hidden sm:block">Quick Layered Annual Periodization</p>
+                    </div>
+
+                    <nav class="hidden lg:flex space-x-6">
+                        <a href="#" class="text-white hover:text-white/80 transition duration-200">
+                            <i class="fas fa-home mr-2"></i>Dashboard
+                        </a>
+                        <a href="#" class="text-white/80 font-semibold">
+                            <i class="fas fa-flask mr-2"></i>Tests
+                        </a>
+                        <a href="#" class="text-white hover:text-white/80 transition duration-200">
+                            <i class="fas fa-users mr-2"></i>Athletes
+                        </a>
+                        <a href="#" class="text-white hover:text-white/80 transition duration-200">
+                            <i class="fas fa-chart-line mr-2"></i>Analytics
+                        </a>
+                    </nav>
+
+                    <div class="relative">
+                        <button 
+                            @click="toggleUserMenu"
+                            class="p-2 text-white hover:bg-white hover:bg-opacity-20 rounded-full transition duration-200"
+                        >
+                            <i class="fas fa-user-circle text-2xl"></i>
+                        </button>
+                        
+                        <div class="user-dropdown" :class="{'active': userMenuOpen}">
+                            <a href="#" @click="userMenuOpen = false" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 transition duration-200">
+                                <i class="fas fa-user mr-2"></i>Profile
+                            </a>
+                            <a href="#" @click="userMenuOpen = false" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 transition duration-200">
+                                <i class="fas fa-sign-out-alt mr-2"></i>Logout
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Content -->
+            <main class="flex-1 content-bg relative overflow-hidden">
+                <div class="container mx-auto px-4 py-6 h-full">
+                    <!-- Page Title & Stats -->
+                    <div class="mb-6 flex flex-col lg:flex-row justify-between items-start lg:items-center">
+                        <div>
+                            <h2 class="text-2xl lg:text-3xl font-bold text-white mb-2">
+                                <i class="fas fa-flask mr-3"></i>TESTS
+                            </h2>
+                            <div class="h-1 w-20 bg-green-400 rounded-full"></div>
+                        </div>
+                        
+                        <!-- Quick Stats -->
+                        <div class="mt-4 lg:mt-0 flex space-x-4">
+                            <div class="stats-card rounded-lg p-4 text-center">
+                                <div class="text-white text-2xl font-bold">{{ filteredTests.length }}</div>
+                                <div class="text-white/80 text-sm">Showing</div>
+                            </div>
+                            <div class="stats-card rounded-lg p-4 text-center">
+                                <div class="text-white text-2xl font-bold">{{ activeTests }}</div>
+                                <div class="text-white/80 text-sm">Active Tests</div>
+                            </div>
+                            <div class="stats-card rounded-lg p-4 text-center">
+                                <div class="text-white text-2xl font-bold">{{ completedTests }}</div>
+                                <div class="text-white/80 text-sm">Completed</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Search & Filter Section -->
+                    <div class="filter-card rounded-xl p-6 mb-6">
+                        <div class="flex flex-col sm:flex-row gap-4">
+                            <div class="flex-1">
+                                <div class="relative">
+                                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                                    <input 
+                                        type="text" 
+                                        v-model="searchQuery"
+                                        placeholder="Search tests..." 
+                                        class="w-full pl-10 pr-4 py-3 rounded-lg border border-gray-300 focus:outline-none input-focus transition duration-200"
+                                    >
+                                </div>
+                            </div>
+                            <div class="flex gap-4">
+                                <select 
+                                    v-model="filterStatus"
+                                    class="px-4 py-3 rounded-lg border border-gray-300 focus:outline-none input-focus transition duration-200"
+                                >
+                                    <option value="">All Status</option>
+                                    <option value="active">Active</option>
+                                    <option value="draft">Draft</option>
+                                    <option value="completed">Completed</option>
+                                </select>
+                                <button 
+                                    @click="clearFilters"
+                                    class="px-4 py-3 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition duration-200"
+                                    title="Clear Filters"
+                                >
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tests List -->
+                    <div class="space-y-4 mb-6">
+                        <div 
+                            v-for="test in filteredTests" 
+                            :key="test.id"
+                            @click="selectTest(test)"
+                            class="test-card rounded-xl p-6"
+                            :class="{'active': selectedTest && selectedTest.id === test.id}"
+                        >
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <h3 class="text-xl lg:text-2xl font-bold text-gray-800 mb-2">{{ test.name }}</h3>
+                                    <div class="flex flex-wrap gap-4 items-center text-sm text-gray-600">
+                                        <div>
+                                            <i class="fas fa-calendar mr-1"></i>
+                                            <span>{{ test.date }}</span>
+                                        </div>
+                                        <div>
+                                            <i class="fas fa-users mr-1"></i>
+                                            <span>{{ test.participants }} participants</span>
+                                        </div>
+                                        <div>
+                                            <i class="fas fa-clock mr-1"></i>
+                                            <span>{{ test.daysAgo }}</span>
+                                        </div>
+                                        <div 
+                                            class="status-badge"
+                                            :class="{
+                                                'status-active': test.status === 'active',
+                                                'status-draft': test.status === 'draft',
+                                                'status-completed': test.status === 'completed'
+                                            }"
+                                        >
+                                            {{ test.status.charAt(0).toUpperCase() + test.status.slice(1) }}
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex space-x-2">
+                                    <button 
+                                        @click.stop="editTest(test)"
+                                        class="p-2 text-blue-500 hover:bg-blue-50 rounded-lg transition duration-200"
+                                        title="Edit Test"
+                                    >
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button 
+                                        @click.stop="deleteTest(test)"
+                                        class="p-2 text-red-500 hover:bg-red-50 rounded-lg transition duration-200"
+                                        title="Delete Test"
+                                    >
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Empty State -->
+                    <div v-if="filteredTests.length === 0" class="test-card rounded-xl p-12 text-center">
+                        <i class="fas fa-search text-6xl text-gray-400 mb-4"></i>
+                        <h3 class="text-xl font-bold text-gray-700 mb-2">No Tests Found</h3>
+                        <p class="text-gray-500 mb-6">{{ searchQuery || filterStatus ? 'Try adjusting your search criteria.' : 'Create your first test to get started.' }}</p>
+                        <button 
+                            @click="clearFilters"
+                            v-if="searchQuery || filterStatus"
+                            class="px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition duration-200 mr-4"
+                        >
+                            <i class="fas fa-times mr-2"></i>Clear Filters
+                        </button>
+                        <button 
+                            @click="addNewTest"
+                            class="px-6 py-3 bg-green-500 text-white rounded-lg hover:bg-green-600 transition duration-200"
+                        >
+                            <i class="fas fa-plus mr-2"></i>Create New Test
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Floating ADD Button -->
+                <button 
+                    @click="addNewTest"
+                    class="add-button fixed bottom-6 right-6 w-16 h-16 lg:w-20 lg:h-20 rounded-full text-white font-bold text-xl lg:text-2xl shadow-lg transition duration-300 z-20"
+                >
+                    <i class="fas fa-plus"></i>
+                </button>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        new Vue({
+            el: '#app',
+            data: {
+                mobileMenuOpen: false,
+                userMenuOpen: false,
+                selectedTest: null,
+                searchQuery: '',
+                filterStatus: '',
+                tests: [
+                    {
+                        id: 1,
+                        name: 'TEST-1',
+                        date: 'Jan 15, 2025',
+                        participants: 12,
+                        daysAgo: '2 days ago',
+                        status: 'active'
+                    },
+                    {
+                        id: 2,
+                        name: 'TEST-2',
+                        date: 'Jan 10, 2025',
+                        participants: 8,
+                        daysAgo: '5 days ago',
+                        status: 'draft'
+                    },
+                    {
+                        id: 3,
+                        name: 'TEST-3',
+                        date: 'Jan 5, 2025',
+                        participants: 15,
+                        daysAgo: '1 week ago',
+                        status: 'completed'
+                    },
+                    {
+                        id: 4,
+                        name: 'TEST-4',
+                        date: 'Dec 28, 2024',
+                        participants: 6,
+                        daysAgo: '2 weeks ago',
+                        status: 'active'
+                    },
+                    {
+                        id: 5,
+                        name: 'TEST-5',
+                        date: 'Dec 20, 2024',
+                        participants: 20,
+                        daysAgo: '3 weeks ago',
+                        status: 'completed'
+                    },
+                    {
+                        id: 6,
+                        name: 'TEST-6',
+                        date: 'Dec 15, 2024',
+                        participants: 10,
+                        daysAgo: '1 month ago',
+                        status: 'draft'
+                    }
+                ]
+            },
+            computed: {
+                activeTests() {
+                    return this.tests.filter(test => test.status === 'active').length;
+                },
+                completedTests() {
+                    return this.tests.filter(test => test.status === 'completed').length;
+                },
+                filteredTests() {
+                    let filtered = this.tests;
+                    
+                    // Filter by search query
+                    if (this.searchQuery.trim()) {
+                        filtered = filtered.filter(test => 
+                            test.name.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
+                            test.date.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
+                            test.daysAgo.toLowerCase().includes(this.searchQuery.toLowerCase())
+                        );
+                    }
+                    
+                    // Filter by status
+                    if (this.filterStatus) {
+                        filtered = filtered.filter(test => test.status === this.filterStatus);
+                    }
+                    
+                    return filtered;
+                }
+            },
+            methods: {
+                toggleMobileMenu() {
+                    this.mobileMenuOpen = !this.mobileMenuOpen;
+                    this.userMenuOpen = false;
+                    
+                    if (this.mobileMenuOpen) {
+                        document.body.style.overflow = 'hidden';
+                    } else {
+                        document.body.style.overflow = '';
+                    }
+                },
+                closeMobileMenu() {
+                    this.mobileMenuOpen = false;
+                    document.body.style.overflow = '';
+                },
+                toggleUserMenu() {
+                    this.userMenuOpen = !this.userMenuOpen;
+                    this.mobileMenuOpen = false;
+                },
+                selectTest(test) {
+                    this.selectedTest = this.selectedTest && this.selectedTest.id === test.id ? null : test;
+                },
+                clearFilters() {
+                    this.searchQuery = '';
+                    this.filterStatus = '';
+                },
+                addNewTest() {
+                    console.log('Adding new test');
+                    alert('Create New Test - Opening test creation form...');
+                },
+                editTest(test) {
+                    console.log('Editing test:', test.name);
+                    alert(`Edit ${test.name} - Opening edit form...`);
+                },
+                deleteTest(test) {
+                    console.log('Deleting test:', test.name);
+                    if (confirm(`Are you sure you want to delete ${test.name}?`)) {
+                        const index = this.tests.findIndex(t => t.id === test.id);
+                        if (index > -1) {
+                            this.tests.splice(index, 1);
+                            this.selectedTest = null;
+                        }
+                    }
+                }
+            },
+            mounted() {
+                // Auto-select first test like in wireframe
+                this.selectedTest = this.tests[0];
+                
+                document.addEventListener('click', (e) => {
+                    if (!e.target.closest('.relative')) {
+                        this.userMenuOpen = false;
+                    }
+                });
+                
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') {
+                        this.closeMobileMenu();
+                        this.userMenuOpen = false;
+                        this.selectedTest = null;
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
